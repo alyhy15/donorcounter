@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عدد المتبرعين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: احتفالي وواضح من بعيد
+   IDEA: لوحة نتائج حملة تبرع، رقم واحد ضخم ينبض مع كل متبرع
+   PICTURE: الرقم الكبير وسط وهج أحمر، وقطرات تطلع منه مع كل زيادة
+   COLOUR/TYPE: هوية الحملة: كحلي وأزرق، أحمر دم، أبيض؛ IBM Plex Sans Arabic
+   LAYOUT: شاشة عرض كاملة، وصفحة إدارة بسيطة على #admin */
+:root{color-scheme:dark;--bg:#04042e;--ink:#fff;--soft:#c9cdf5;--red:#c8001f;--hot:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(80% 60% at 85% 0%,rgba(10,10,190,.6),transparent 70%),radial-gradient(70% 55% at 0% 100%,rgba(10,10,168,.45),transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button,input{font:inherit}
+button{min-height:48px;border-radius:999px;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.2);color:#fff;padding:8px 22px;font-size:18px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--soft);outline-offset:3px}
+.pri{background:var(--red);border-color:var(--red);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.show{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:clamp(16px,3vw,40px);text-align:center;position:relative;overflow:hidden}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center}
+.top img{height:clamp(56px,8vw,110px)}
+.top .camp{border-radius:12px}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5vw,18px);position:relative;width:100%}
+.glow{position:absolute;width:min(80vw,900px);height:min(55vw,600px);background:radial-gradient(closest-side,rgba(200,0,31,.75),transparent);filter:blur(30px);transform:rotate(-15deg);pointer-events:none;transition:opacity .6s}
+.lbl{font-size:clamp(22px,3.4vw,52px);font-weight:300;color:var(--soft);position:relative}
+.num{font-size:clamp(120px,26vw,380px);font-weight:700;line-height:1;position:relative;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 10px 60px rgba(200,0,31,.6)}
+.num.bump{animation:bump .7s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
+.plus{position:absolute;top:10%;font-size:clamp(40px,6vw,90px);font-weight:700;color:var(--hot);opacity:0;pointer-events:none}
+.plus.go{animation:plus 1.2s ease-out}
+@keyframes plus{0%{opacity:0;transform:translateY(30px)}20%{opacity:1}100%{opacity:0;transform:translateY(-80px)}}
+.bar{width:min(90vw,900px);position:relative}
+.bar .tr{height:clamp(14px,1.6vw,22px);border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff8aa0,var(--hot));transition:width 1s cubic-bezier(.3,.8,.3,1)}
+.bar p{margin:8px 0 0;display:flex;justify-content:space-between;font-size:clamp(16px,1.8vw,26px);color:var(--soft)}
+.help{font-size:clamp(18px,2.2vw,34px);position:relative;margin:0}
+.help b{color:#ffb3c0}
+.foot{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:clamp(14px,1.5vw,22px);color:var(--soft)}
+.foot b{color:#fff;font-weight:700}
+.drop{position:absolute;bottom:-60px;width:28px;height:36px;pointer-events:none;animation:rise 2.6s ease-out forwards}
+@keyframes rise{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+.fs{position:absolute;top:14px;left:50%;transform:translateX(-50%);opacity:.35;min-height:40px;font-size:14px;padding:6px 14px}
+.fs:hover{opacity:1}
+.status{font-size:16px;color:#ffb3c0;min-height:24px;position:relative}
+</style>
+<main class="show" id="show">
+  <div class="top">
+    <img src="takaful-white.png" alt="شعار فريق تكافل صحار التطوعي">
+    <img class="camp" src="badart.jpg" alt="شعار بادرت فأحييت">
+  </div>
+  <div class="mid">
+    <div class="glow" id="glow"></div>
+    <p class="lbl" style="margin:0">عدد المتبرعين اليوم</p>
+    <div class="plus" id="plus">+1</div>
+    <div class="num" id="num" aria-live="polite">–</div>
+    <div class="bar" id="bar" hidden><div class="tr"><i id="barI"></i></div><p><span id="pct"></span><span id="goalT"></span></p></div>
+    <p class="help" id="help" hidden>تبرعاتكم اليوم قد تساعد حتى <b id="pat">0</b> مريض</p>
+    <p class="status" id="st"></p>
+  </div>
+  <div class="foot"><span>بادرت.. <b>فأحييت</b></span><span>حملة نتكافل 24 للتبرع بالدم</span></div>
+  <button class="fs" id="fs">ملء الشاشة</button>
+</main>
+
+
+
+<script>
+{
+const TOPIC='takaful24-donors-3860287b25b3', BASE='https://ntfy.sh/'+TOPIC;
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let shown=null,live=false;
+function animate(from,to){const el=$('num');if(RM||from===null){el.textContent=to;return}const st=performance.now(),d=700;const step=n=>{const k=Math.min(1,(n-st)/d);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function celebrate(n){if(RM)return;const num=$('num');num.classList.remove('bump');void num.offsetWidth;num.classList.add('bump');const p=$('plus');p.textContent='+'+n;p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
+  for(let i=0;i<Math.min(14,4+n*3);i++){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 28 36');s.classList.add('drop');s.innerHTML='<path d="M14 1C14 1 2 16 2 23a12 12 0 0 0 24 0C26 16 14 1 14 1Z" fill="#ff3b5c"/>';s.style.left=(5+Math.random()*90)+'%';s.style.animationDelay=(Math.random()*.6)+'s';const k=.6+Math.random()*1.2;s.style.width=28*k+'px';s.style.height=36*k+'px';$('show').append(s);setTimeout(()=>s.remove(),3500)}}
+function apply(d){
+  const c=Math.max(0,parseInt(d.count,10)||0),g=Math.max(0,parseInt(d.goal,10)||0);
+  if(shown!==null&&c>shown)celebrate(c-shown);
+  if(c!==shown)animate(shown,c);shown=c;
+  $('bar').hidden=!g;
+  if(g){const k=Math.min(1,c/g);$('barI').style.width=(k*100)+'%';$('pct').textContent=Math.round(k*100)+'%';$('goalT').textContent='الهدف: '+g}
+  $('help').hidden=c<1;$('pat').textContent=c*3;$('st').textContent='';
+}
+function parse(msg){try{const d=JSON.parse(msg);if(typeof d==='object'&&d)return d}catch(e){}return null}
+async function latest(){
+  try{const r=await fetch(BASE+'/json?poll=1&since=all');const t=await r.text();
+    const lines=t.trim().split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message');
+    const d=lines.length?parse(lines[lines.length-1].message):null;apply(d||{count:0,goal:0});
+  }catch(e){$('st').textContent='ما في اتصال بالإنترنت… بنحاول مرة ثانية'}
+}
+function listen(){
+  try{const es=new EventSource(BASE+'/sse');
+    es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='message'){const d=parse(m.message);if(d)apply(d)}}catch(x){}};
+    es.onopen=()=>{live=true;$('st').textContent=''};
+    es.onerror=()=>{live=false;$('st').textContent='انقطع الاتصال… يرجع بروحه'};
+  }catch(e){}
+}
+latest();listen();setInterval(latest,15000);
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+}
+</script>
+</body>
+</html>

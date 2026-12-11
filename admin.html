@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم العداد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: احتفالي وواضح من بعيد
+   IDEA: لوحة نتائج حملة تبرع، رقم واحد ضخم ينبض مع كل متبرع
+   PICTURE: الرقم الكبير وسط وهج أحمر، وقطرات تطلع منه مع كل زيادة
+   COLOUR/TYPE: هوية الحملة: كحلي وأزرق، أحمر دم، أبيض؛ IBM Plex Sans Arabic
+   LAYOUT: شاشة عرض كاملة، وصفحة إدارة بسيطة على #admin */
+:root{color-scheme:dark;--bg:#04042e;--ink:#fff;--soft:#c9cdf5;--red:#c8001f;--hot:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(80% 60% at 85% 0%,rgba(10,10,190,.6),transparent 70%),radial-gradient(70% 55% at 0% 100%,rgba(10,10,168,.45),transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button,input{font:inherit}
+button{min-height:48px;border-radius:999px;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.2);color:#fff;padding:8px 22px;font-size:18px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--soft);outline-offset:3px}
+.pri{background:var(--red);border-color:var(--red);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.adm{min-height:100vh;max-width:560px;margin:0 auto;padding:24px 18px 40px;display:flex;flex-direction:column;gap:18px}
+.adm h1{margin:0;font-size:30px}
+.card{background:rgba(12,12,110,.5);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:18px;color:var(--soft);font-weight:400}
+.big{font-size:84px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.plusbtn{min-height:110px;font-size:44px;border-radius:24px}
+.row input{min-height:52px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;padding:0 14px;font-size:20px;text-align:center}
+.msg{min-height:24px;color:#ffb3c0;margin:0}
+.adm a{color:#c9cdf5}
+</style>
+<section class="adm" id="adm">
+  <h1>لوحة التحكم</h1>
+  <div class="card">
+    <h2>العدد الحالي</h2>
+    <div class="big" id="aNum">–</div>
+    <button class="pri plusbtn" id="inc">+1 متبرع</button>
+    <div class="row"><button id="dec">−1 تصحيح</button><button id="inc5">+5</button></div>
+  </div>
+  <div class="card">
+    <h2>تعديل العدد يدويًا</h2>
+    <div class="row"><label for="setN" style="position:absolute;width:1px;height:1px;overflow:hidden">العدد</label><input id="setN" type="number" min="0" inputmode="numeric"><button id="setB">حفظ العدد</button></div>
+    <h2>الهدف (اتركه 0 لإخفاء الشريط)</h2>
+    <div class="row"><label for="goalN" style="position:absolute;width:1px;height:1px;overflow:hidden">الهدف</label><input id="goalN" type="number" min="0" inputmode="numeric"><button id="goalB">حفظ الهدف</button></div>
+  </div>
+  <p class="msg" id="aMsg" aria-live="polite"></p>
+  <p style="margin:0;font-size:14px;color:var(--soft)">افتح صفحة العرض على الشاشة. أي تغيير هنا يظهر فيها خلال ثواني. خلّ هذي الصفحة مفتوحة طول الحملة.</p>
+</section>
+<script>
+{
+const TOPIC='takaful24-donors-3860287b25b3', BASE='https://ntfy.sh/'+TOPIC, KEY='takaful24-counter';
+const $=id=>document.getElementById(id);
+let cur={count:0,goal:0},busy=false;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)cur=s}catch(e){}
+function show(){$('aNum').textContent=cur.count;if(document.activeElement!==$('setN'))$('setN').value=cur.count;if(document.activeElement!==$('goalN'))$('goalN').value=cur.goal}
+async function latest(){
+  try{const r=await fetch(BASE+'/json?poll=1&since=all');const t=await r.text();
+    const ls=t.trim().split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message');
+    if(ls.length){const d=JSON.parse(ls[ls.length-1].message);cur={count:Math.max(0,d.count|0),goal:Math.max(0,d.goal|0)};try{localStorage.setItem(KEY,JSON.stringify(cur))}catch(e){}}
+    $('aMsg').textContent='متصل ✓';
+  }catch(e){$('aMsg').textContent='ما في اتصال بالإنترنت'}
+  show();
+}
+async function save(next,quiet){
+  if(busy)return;busy=true;if(!quiet)$('aMsg').textContent='جاري الإرسال…';
+  const d={count:Math.max(0,next.count|0),goal:Math.max(0,next.goal|0),at:Date.now()};
+  try{const r=await fetch(BASE,{method:'POST',body:JSON.stringify(d)});if(!r.ok)throw 0;
+    cur={count:d.count,goal:d.goal};try{localStorage.setItem(KEY,JSON.stringify(cur))}catch(e){}
+    if(!quiet)$('aMsg').textContent='تم ✓ ('+d.count+')';
+  }catch(e){$('aMsg').textContent='ما انرسل. تأكد من النت وحاول مرة ثانية (لا تضغط بسرعة كبيرة)'}
+  busy=false;show();
+}
+$('inc').onclick=()=>save({count:cur.count+1,goal:cur.goal});
+$('inc5').onclick=()=>save({count:cur.count+5,goal:cur.goal});
+$('dec').onclick=()=>save({count:Math.max(0,cur.count-1),goal:cur.goal});
+$('setB').onclick=()=>{const v=parseInt($('setN').value,10);if(v>=0)save({count:v,goal:cur.goal})};
+$('goalB').onclick=()=>{const v=parseInt($('goalN').value,10);if(v>=0)save({count:cur.count,goal:v})};
+show();latest();
+setInterval(()=>save(cur,true),5*60000);
+}
+</script>
+</body>
+</html>
