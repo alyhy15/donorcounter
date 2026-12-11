@@ -99,7 +99,7 @@ async function latest(){
   try{const r=await fetch(BASE+'/json?poll=1&since=all');const t=await r.text();
     const lines=t.trim().split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message');
     const d=lines.length?parse(lines[lines.length-1].message):null;apply(d||{count:0,goal:0});
-  }catch(e){$('st').textContent='ما في اتصال بالإنترنت… بنحاول مرة ثانية'}
+  }catch(e){$('st').textContent=''}
 }
 function listen(){
   try{const es=new EventSource(BASE+'/sse');
